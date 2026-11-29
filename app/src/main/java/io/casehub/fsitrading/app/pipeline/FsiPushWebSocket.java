@@ -10,7 +10,7 @@ import io.quarkus.websockets.next.WebSocket;
 import io.quarkus.websockets.next.WebSocketConnection;
 import jakarta.inject.Inject;
 
-@WebSocket(path = "/ws/push")
+@WebSocket(path = "/ws/fsitrading/push")
 public class FsiPushWebSocket {
 
     private final TopicRegistry topicRegistry;
