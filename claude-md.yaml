@@ -1,0 +1,81 @@
+name: casehub-fsitrading
+stack: Java 21 (on Java 26 JVM), Quarkus 3.39.3
+github: casehubio/fsitrading
+work_tracking: true
+routing:
+- artifact: adr
+  destination: project
+  notes: '`docs/adr/` — promoted at epic close'
+- artifact: specs
+  destination: project
+  notes: '`docs/specs/` — promoted at epic close'
+- artifact: blog
+  destination: project
+  notes: '`docs/blog/` — promoted at work end'
+- artifact: plans
+  destination: workspace
+  notes: stay permanently
+- artifact: design
+  destination: workspace
+  notes: epic journal stays permanently
+- artifact: snapshots
+  destination: workspace
+  notes: stay permanently
+- artifact: handover
+  destination: workspace
+documentation_index:
+- topic: Module structure
+  document: docs/guides/contributor-guide.md
+  section: §Module Structure
+- topic: Strategy arena pipeline
+  document: docs/guides/contributor-guide.md
+  section: §Architecture
+- topic: Ledger integration
+  document: docs/guides/contributor-guide.md
+  section: §Ledger Integration
+- topic: Trust scoring
+  document: docs/guides/contributor-guide.md
+  section: §Trust Scoring
+- topic: Strategy agents
+  document: docs/guides/contributor-guide.md
+  section: §Strategy Agents
+- topic: JPA entities
+  document: docs/guides/contributor-guide.md
+  section: §JPA Entities
+- topic: Current state & REST API
+  document: docs/guides/consumer-guide.md
+  section: §Current State
+- topic: Domain model (API module)
+  document: docs/guides/consumer-guide.md
+  section: §Domain Model
+- topic: Trade deliberation (C3)
+  document: docs/guides/consumer-guide.md
+  section: §C3 — Trade Deliberation
+- topic: Domain background
+  document: docs/DOMAIN.md
+  section: —
+build:
+  commands:
+  - 'mvn --batch-mode install                 # build all modules'
+  - 'mvn --batch-mode install -DskipTests     # compile only'
+  notes:
+  - '**Versions:** Quarkus `3.39.3`, casehub `0.4-SNAPSHOT`.'
+  - '**Use `mvn` not `./mvnw`** — wrapper not configured.'
+  - '**Multi-module scoping:** `-pl <module> -am`. With `-Dtest=ClassName`, add `-Dsurefire.failIfNoSpecifiedTests=false`.'
+repo_sections:
+- title: Application Layer Rule
+  content: 'This is an application, not a framework. If the capability requires knowledge of
+
+    financial markets, trading strategies, or financial regulation (MiFID II, Dodd-Frank, MAR),
+
+    it belongs here. If it is purely about cases, commitments, trust, or audit records,
+
+    it belongs in the foundation.
+
+
+    ---'
+critical_gotchas:
+- '**ArenaEndToEndTest is pre-existing flaky.** Known issue — not blocking CI.'
+- '**Strategy agents must return `WorkerResult`.** Use `WorkerResult.of(Map.of(...))`.'
+repo_key: fsitrading
+project_type: java

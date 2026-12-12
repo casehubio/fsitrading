@@ -1,13 +1,24 @@
+<!-- GENERATED FILE — do not edit directly.
+     Edit claude-md.yaml in this repo + platform.yaml in parent,
+     then run: python3 ../parent/docs/claude-md/generate.py
+     Source: docs/claude-md/template.md + platform.yaml + claude-md.yaml -->
+
 # CLAUDE.md
 
 **Name:** casehub-fsitrading
 
 ## CaseHub Platform Context
 
-This repo is one of 31 in the CaseHub platform — a multi-repo Quarkus/Java
-infrastructure stack for accountable multi-agent AI systems. You are working
-in ONE repo. Other repos own adjacent capabilities. Before designing anything,
-check what already exists and where boundaries are.
+**This repo:** Financial trading operations, arena simulation
+
+**CaseHub** is a 31-repo Quarkus/Java platform for accountable multi-agent AI systems.
+Four tiers:
+- **Foundation:** platform, ledger, work, qhorus, eidos, neocortex, connectors, worker, ras, desiredstate, iot, pages, mosaic
+- **Orchestration:** engine
+- **Integration:** agency, claudony, workers, openclaw, ops, chat-app, casehub-langchain4j
+- **Applications:** aml, clinical, devtown, life, drafthouse, quarkmind, soc, fsitrading, scaffold
+
+This repo sits in the **applications** tier.
 
 **Pre-release discipline:**
 - Best design is paramount — APIs can change across repos. No backward compatibility constraints.
@@ -48,21 +59,22 @@ CI syncs local guides into parent's copies automatically.
 **Issue tracking:** enabled
 **Repository:** casehubio/fsitrading
 
-All commits reference an issue — `Refs #N` or `Closes #N`.
+All commits reference an issue — `Refs #N` or `Closes #N`. Before implementation,
+check for an active issue. If none, run issue-workflow Phase 1 first.
 
 ---
 
 ## Routing
 
-| Artifact       | Destination | Notes |
-|----------------|-------------|-------|
-| adr            | project     | `docs/adr/` — promoted at epic close |
-| specs          | project     | `docs/specs/` — promoted at epic close |
-| blog           | project     | `docs/blog/` — promoted at work end |
-| plans          | workspace   | stay permanently |
-| design         | workspace   | epic journal stays permanently |
-| snapshots      | workspace   | stay permanently |
-| handover       | workspace   | |
+| Artifact | Destination | Notes |
+|----------|-------------|-------|
+| adr | project | `docs/adr/` — promoted at epic close |
+| specs | project | `docs/specs/` — promoted at epic close |
+| blog | project | `docs/blog/` — promoted at work end |
+| plans | workspace | stay permanently |
+| design | workspace | epic journal stays permanently |
+| snapshots | workspace | stay permanently |
+| handover | workspace |  |
 
 ---
 
@@ -96,6 +108,8 @@ mvn --batch-mode install -DskipTests     # compile only
 
 **Multi-module scoping:** `-pl <module> -am`. With `-Dtest=ClassName`, add `-Dsurefire.failIfNoSpecifiedTests=false`.
 
+**Versions:** Quarkus `3.39.3`, casehub `0.4-SNAPSHOT`. Bump together across all repos.
+
 ---
 
 ## Application Layer Rule
@@ -107,7 +121,11 @@ it belongs in the foundation.
 
 ---
 
+---
+
 ## Critical Gotchas
+
+These cause silent failures — read before making changes in the relevant area.
 
 - **ArenaEndToEndTest is pre-existing flaky.** Known issue — not blocking CI.
 - **Strategy agents must return `WorkerResult`.** Use `WorkerResult.of(Map.of(...))`.
@@ -116,8 +134,8 @@ it belongs in the foundation.
 
 ## IntelliJ MCP Tools
 
-`mcp__intellij-index__*` only — `mcp__intellij__*` is disabled (memory leak). Use
-`mcp__intellij-index__*` for all code navigation. Check availability at session start.
+Two servers available: `mcp__intellij__*` and `mcp__intellij-index__*`. Prefer IntelliJ over Bash for all code navigation. Check availability at session start.
+
 
 ---
 
