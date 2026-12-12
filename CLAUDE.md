@@ -102,8 +102,6 @@ mvn --batch-mode install                 # build all modules
 mvn --batch-mode install -DskipTests     # compile only
 ```
 
-**Versions:** Quarkus `3.39.3`, casehub `0.4-SNAPSHOT`.
-
 **Use `mvn` not `./mvnw`** — wrapper not configured.
 
 **Multi-module scoping:** `-pl <module> -am`. With `-Dtest=ClassName`, add `-Dsurefire.failIfNoSpecifiedTests=false`.
@@ -119,7 +117,6 @@ financial markets, trading strategies, or financial regulation (MiFID II, Dodd-F
 it belongs here. If it is purely about cases, commitments, trust, or audit records,
 it belongs in the foundation.
 
----
 
 ---
 
