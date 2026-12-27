@@ -23,6 +23,8 @@ public class FsiRiskPolicyRegistry {
 
     private static final Logger LOG = Logger.getLogger(FsiRiskPolicyRegistry.class);
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
+    // Phase 1: hardcoded paths — classpath scanning is non-trivial under Quarkus native image.
+    // See fsitrading#89 for live reload / dynamic discovery.
     private static final String[] DEFAULT_PATHS = {
             "risk-policies/global.yaml",
             "risk-policies/desks/equities.yaml",

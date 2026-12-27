@@ -41,6 +41,7 @@ public class GateApprovalObserver {
         var entry = new GateApprovalLedgerEntry();
         entry.id = UUID.randomUUID();
         entry.subjectId = event.caseId();
+        // sequenceNumber: ledger repo assigns monotonic sequence per subject on save
         entry.sequenceNumber = 0;
         entry.entryType = LedgerEntryType.EVENT;
         entry.actorId = event.approvedBy() != null ? event.approvedBy() : "unknown";
@@ -51,7 +52,14 @@ public class GateApprovalObserver {
         entry.approverGroup = null;
         entry.approverTimestamp = Instant.now();
         entry.decision = event.workItemResolution() != null ? event.workItemResolution() : "UNKNOWN";
+        // ActionGateApprovedEvent.gateId() is a long; store as UUID with zero MSB for correlation
         entry.gateId = new UUID(0, event.gateId());
         return entry;
     }
+
+    // TODO: QuorumReachedLedgerEntry observer — blocked by engine#1471
+    // (ActionGateQuorumReachedEvent). Currently no way to distinguish individual
+    // approval events from group-level quorum completion events. The entity,
+    // table (V2105), and tests exist; this observer populates them once
+    // the engine fires a dedicated quorum event.
 }
