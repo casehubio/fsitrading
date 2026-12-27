@@ -95,7 +95,7 @@ This is a mandatory companion change — without it, the MiFID II RTS 6 kill-swi
 
 **Fields:**
 - `approverActorId` — who approved/rejected
-- `approverGroup` — which candidate group the approver belongs to (for post-hoc role-separation verification)
+- `approverGroup` — which candidate group the approver belongs to (for post-hoc role-separation verification). **Phase 1:** nullable — `ActionGateApprovedEvent` does not carry group membership (confirmed: event fields are `caseId`, `tenancyId`, `gateId`, `workItemResolution`, `approvedBy`, `resolutionTypeName`). A companion engine issue has been filed requesting `resolvedCandidateGroup` on `ActionGateApprovedEvent`. Until that lands, `approverGroup` is null and post-hoc role-separation verification requires an out-of-band group membership query against the `approvedBy` actor ID.
 - `approverTimestamp` — when
 - `decision` — APPROVED or REJECTED
 - `gateId` — correlates with the gate WorkItem
@@ -144,17 +144,19 @@ fsitrading-local spec — does NOT use `ConflictResolutionSpec` from `agentic-ya
 
 YAML files are located under `app/src/main/resources/risk-policies/` with subdirectories per scope level.
 
+**Separation of concerns:** Action-type-based classification (`full-liquidation`, `counterparty-close`, `new-position`) is handled exclusively by the Java classifier (`FsiActionRiskClassifier`). YAML policies provide EXTENSION — scope-level overrides for metric thresholds (portfolio ratio, notional, volatility) that the Java classifier does not cover, or scope-narrowing of thresholds the Java classifier defines globally. YAML policies must NOT redefine action-type rules already handled by the Java classifier — doing so creates `MostRestrictiveResolution` conflicts where the YAML version silently overrides the Java version.
+
 ```yaml
 # app/src/main/resources/risk-policies/global.yaml
 scope: UNIVERSAL
 source: "global-risk-policy"
 rules:
-  - match: { action-type: "full-liquidation" }
+  - match: { notional-above: 5000000 }
     decision:
       type: gate-required
-      reason: "Full liquidation requires approval"
-      candidate-groups: ["fsi-oncall"]
-      expires-in: PT5M
+      reason: "Global: notional > $5M requires senior risk review"
+      candidate-groups: ["senior-risk"]
+      expires-in: PT30M
       quorum: { instances: 2, required: 2 }
 
 # app/src/main/resources/risk-policies/desks/equities.yaml
@@ -208,9 +210,28 @@ rules:
 
 Note: no `priority` field. `MostRestrictiveResolution` does not consult `NormDecision.priority()` — it compares gate restrictions directly (quorum, candidate set size, expiry). A dead `priority` field would be misleading, especially since the natural specificity ordering (global < desk < strategy < instrument) is already captured by `NormSpecificity` passed to `NormDecision`. Removed.
 
-**`FsiRiskPolicyRule`** — Record: `match` (FsiRiskMatchCriteria), `decision` (RiskDecision).
+**`FsiRiskPolicyRule`** — Record: `match` (FsiRiskMatchCriteria), `decision` (FsiRiskDecisionSpec).
 
 **`FsiRiskMatchCriteria`** — Record with optional fields: `actionType` (String), `portfolioRatioAbove` (Double), `notionalAbove` (Double), `volatilitySigmaAbove` (Double). A rule matches when ALL non-null criteria are satisfied (conjunction).
+
+**`FsiRiskDecisionSpec`** — Intermediate YAML-to-domain mapping record. This is necessary because `RiskDecision` uses `@JsonTypeInfo(property = "@type")` as its discriminator and `CandidateSetStrategy` is a polymorphic interface — neither is compatible with the YAML format's plain string discriminators and list-of-strings candidate groups.
+
+Record fields (kebab-case Jackson property names matching the YAML format):
+- `type` (String) — `"gate-required"` or `"autonomous"`
+- `reason` (String) — gate reason text
+- `candidateGroups` (List<String>, JSON property `candidate-groups`) — group names
+- `expiresIn` (String, JSON property `expires-in`) — ISO 8601 duration
+- `quorum` (FsiQuorumSpec, nullable) — `{instances, required}`
+
+**`FsiQuorumSpec`** — Record: `instances` (int), `required` (int).
+
+**Mapping method:** `FsiRiskDecisionSpec.toRiskDecision()` → constructs `RiskDecision.GateRequired` from the spec fields:
+- `candidateGroups` list → `StaticSetStrategy.of(Set.copyOf(candidateGroups))`
+- `expiresIn` string → `Duration.parse(expiresIn)`
+- `quorum` → `new QuorumConfig(quorum.instances(), quorum.required(), null, false)`
+- `type = "autonomous"` → `new RiskDecision.Autonomous()`
+
+This keeps the YAML format clean (plain strings, no `@type` discriminators) while producing the correct platform `RiskDecision` at load time.
 
 ### Component 5: `FsiRiskPolicyRegistry`
 
@@ -343,6 +364,7 @@ DTO record mapping `EnsembleConsensus` and `StepConsensusEntry` to REST-serializ
 - File `casehubio/fsitrading` issue: live reload for risk policies — `FsiRiskPolicyRegistry` Phase 1 loads from classpath at startup; Phase 2 needs database-backed policies or watched filesystem with hot reload for live trading environments
 - File `casehubio/fsitrading` issue: update Epic 5 roadmap entry to reflect QuorumConfig choice over JudgmentProjection with explicit rationale (JudgmentProjection deferred to overnight change detection when exchange-hours infrastructure is available)
 - File `casehubio/engine` issue: request configurable assignment strategy in `ActionGateWorkItemHandler` — currently hardcodes `"pool"` for `MultiInstanceConfig`, which prevents role-partitioned quorum (all instances visible to combined candidate pool). Needed: a `"per-group"` strategy that assigns one instance per candidate group, or support for `explicitAssignees` resolved from group membership at gate creation time
+- File `casehubio/engine` issue: request `resolvedCandidateGroup` field on `ActionGateApprovedEvent` — the group the assignee was resolved from, so downstream observers can record per-approver group membership without querying the work-system identity model
 
 ## Dependencies
 
