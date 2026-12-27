@@ -68,7 +68,7 @@ public class FsiComplianceService {
 
     TrustRoutingRequirement evaluateRts6KillSwitch() {
         boolean classifierExists = classExists(
-            "io.casehub.fsitrading.app.arena.FsiActionRiskClassifier");
+            "io.casehub.fsitrading.app.risk.FsiRiskPolicyCompositeClassifier");
         RequirementStatus status = classifierExists
             ? RequirementStatus.CLOSED : RequirementStatus.GAP;
         return new TrustRoutingRequirement(

@@ -1,0 +1,9 @@
+scope: CASE_TYPE
+source: "momentum-strategy-policy"
+rules:
+  - match: { volatility-sigma-above: 1.5 }
+    decision:
+      type: gate-required
+      reason: "Momentum strategy: high volatility gate"
+      candidate-groups: ["strategy-risk"]
+      expires-in: PT10M

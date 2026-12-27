@@ -1,0 +1,10 @@
+scope: UNIVERSAL
+source: "global-risk-policy"
+rules:
+  - match: { notional-above: 5000000 }
+    decision:
+      type: gate-required
+      reason: "Global: notional > $5M requires senior risk review"
+      candidate-groups: ["senior-risk"]
+      expires-in: PT30M
+      quorum: { instances: 2, required: 2 }

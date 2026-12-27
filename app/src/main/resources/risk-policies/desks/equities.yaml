@@ -1,0 +1,9 @@
+scope: DOMAIN
+source: "equities-desk-policy"
+rules:
+  - match: { portfolio-ratio-above: 0.15 }
+    decision:
+      type: gate-required
+      reason: "Equities desk: close > 15% portfolio"
+      candidate-groups: ["equities-risk"]
+      expires-in: PT15M

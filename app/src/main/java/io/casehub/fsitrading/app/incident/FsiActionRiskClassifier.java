@@ -11,7 +11,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import java.time.Duration;
 
 @ApplicationScoped
-class FsiActionRiskClassifier implements ActionRiskClassifier {
+public class FsiActionRiskClassifier implements ActionRiskClassifier {
 
     static final double PORTFOLIO_THRESHOLD  = 0.25;
     static final double NOTIONAL_THRESHOLD   = 1_000_000.0;

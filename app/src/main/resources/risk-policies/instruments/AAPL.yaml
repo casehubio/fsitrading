@@ -1,0 +1,9 @@
+scope: INSTANCE
+source: "AAPL-instrument-policy"
+rules:
+  - match: { notional-above: 500000 }
+    decision:
+      type: gate-required
+      reason: "AAPL: notional > $500K requires desk head"
+      candidate-groups: ["equities-desk-head"]
+      expires-in: PT30M
