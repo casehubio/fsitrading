@@ -10,9 +10,9 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class FsiActionRiskClassifierTest {
 
@@ -26,6 +26,22 @@ class FsiActionRiskClassifierTest {
                                                "default", "overnight-incident", "trading", "respond");
     }
 
+    // --- Tier 0: Autonomous ---
+
+    @Test
+    void newPosition_autonomous() {
+        var action = PlannedAction.of("Open hedge position", "new-position",
+                                      Map.of("portfolioRatio", 0.05));
+        assertInstanceOf(RiskDecision.Autonomous.class, classifier.classify(action, ctx));
+    }
+
+    @Test
+    void newPosition_autonomous_evenHighNotional() {
+        var action = PlannedAction.of("Open large position", "new-position",
+                                      Map.of("notionalValue", 5_000_000.0));
+        assertInstanceOf(RiskDecision.Autonomous.class, classifier.classify(action, ctx));
+    }
+
     @Test
     void closeSmallPosition_autonomous() {
         var action = PlannedAction.of("Close 5% of AAPL position", "close-position",
@@ -34,22 +50,36 @@ class FsiActionRiskClassifierTest {
     }
 
     @Test
-    void closeMediumPosition_autonomous() {
-        var action = PlannedAction.of("Close 15% of portfolio", "close-position",
-                                      Map.of("portfolioRatio", 0.15));
+    void closeBelowAllThresholds_autonomous() {
+        var action = PlannedAction.of("Close small position", "close-position",
+                                      Map.of("notionalValue", 500_000.0,
+                                             "volatilitySigma", 1.5,
+                                             "portfolioRatio", 0.10));
         assertInstanceOf(RiskDecision.Autonomous.class, classifier.classify(action, ctx));
     }
 
     @Test
-    void closeLargePosition_gateRequired() {
-        var action = PlannedAction.of("Close 30% of portfolio", "close-position",
-                                      Map.of("portfolioRatio", 0.30));
-        var decision = classifier.classify(action, ctx);
-        assertInstanceOf(RiskDecision.GateRequired.class, decision);
-        var gate = (RiskDecision.GateRequired) decision;
-        assertEquals("fsitrading", gate.scope());
-        assertFalse(gate.reversible());
-        assertNotNull(gate.candidateGroups());
+    void unknownActionType_noParams_autonomous() {
+        var action = PlannedAction.of("Some other action", "other", Map.of());
+        assertInstanceOf(RiskDecision.Autonomous.class, classifier.classify(action, ctx));
+    }
+
+    // --- Tier 0: Boundary ---
+
+    @Test
+    void closeNotionalExactlyOneMillion_autonomous() {
+        var action = PlannedAction.of("Close at boundary", "close-position",
+                                      Map.of("notionalValue", 1_000_000.0,
+                                             "portfolioRatio", 0.10));
+        assertInstanceOf(RiskDecision.Autonomous.class, classifier.classify(action, ctx));
+    }
+
+    @Test
+    void closeVolatilityExactlyTwoSigma_autonomous() {
+        var action = PlannedAction.of("Close at sigma boundary", "close-position",
+                                      Map.of("volatilitySigma", 2.0,
+                                             "portfolioRatio", 0.10));
+        assertInstanceOf(RiskDecision.Autonomous.class, classifier.classify(action, ctx));
     }
 
     @Test
@@ -59,42 +89,119 @@ class FsiActionRiskClassifierTest {
         assertInstanceOf(RiskDecision.Autonomous.class, classifier.classify(action, ctx));
     }
 
+    // --- Tier 1: Single-approver gate ---
+
     @Test
-    void closeJustOver25percent_gateRequired() {
+    void closeHighNotional_singleApproverGate() {
+        var action = PlannedAction.of("Close large position", "close-position",
+                                      Map.of("notionalValue", 2_000_000.0,
+                                             "portfolioRatio", 0.10));
+        var gate = assertInstanceOf(RiskDecision.GateRequired.class,
+                                    classifier.classify(action, ctx));
+        assertNull(gate.quorum());
+    }
+
+    @Test
+    void closeNotionalJustAboveOneMillion_singleGate() {
+        var action = PlannedAction.of("Close just above boundary", "close-position",
+                                      Map.of("notionalValue", 1_000_000.01,
+                                             "portfolioRatio", 0.10));
+        var gate = assertInstanceOf(RiskDecision.GateRequired.class,
+                                    classifier.classify(action, ctx));
+        assertNull(gate.quorum());
+    }
+
+    @Test
+    void closeHighVolatility_singleApproverGate() {
+        var action = PlannedAction.of("Close volatile position", "close-position",
+                                      Map.of("volatilitySigma", 2.5,
+                                             "portfolioRatio", 0.10));
+        var gate = assertInstanceOf(RiskDecision.GateRequired.class,
+                                    classifier.classify(action, ctx));
+        assertNull(gate.quorum());
+    }
+
+    @Test
+    void closeVolatilityJustAboveTwoSigma_singleGate() {
+        var action = PlannedAction.of("Close at sigma boundary+", "close-position",
+                                      Map.of("volatilitySigma", 2.01,
+                                             "portfolioRatio", 0.10));
+        var gate = assertInstanceOf(RiskDecision.GateRequired.class,
+                                    classifier.classify(action, ctx));
+        assertNull(gate.quorum());
+    }
+
+    // --- Tier 2: Dual-approver gate ---
+
+    @Test
+    void closeLargePortfolio_dualApproverGate() {
+        var action = PlannedAction.of("Close 30% of portfolio", "close-position",
+                                      Map.of("portfolioRatio", 0.30));
+        var gate = assertInstanceOf(RiskDecision.GateRequired.class,
+                                    classifier.classify(action, ctx));
+        assertNotNull(gate.quorum());
+        assertEquals(2, gate.quorum().instances());
+        assertEquals(2, gate.quorum().required());
+    }
+
+    @Test
+    void closeJustOver25percent_dualGate() {
         var action = PlannedAction.of("Close 25.1%", "close-position",
                                       Map.of("portfolioRatio", 0.251));
-        assertInstanceOf(RiskDecision.GateRequired.class, classifier.classify(action, ctx));
+        var gate = assertInstanceOf(RiskDecision.GateRequired.class,
+                                    classifier.classify(action, ctx));
+        assertNotNull(gate.quorum());
     }
 
     @Test
-    void fullLiquidation_gateRequired() {
+    void fullLiquidation_dualApproverGate() {
         var action = PlannedAction.of("Full liquidation", "full-liquidation",
                                       Map.of("portfolioRatio", 1.0));
-        assertInstanceOf(RiskDecision.GateRequired.class, classifier.classify(action, ctx));
+        var gate = assertInstanceOf(RiskDecision.GateRequired.class,
+                                    classifier.classify(action, ctx));
+        assertNotNull(gate.quorum());
+        assertEquals(2, gate.quorum().instances());
+        assertEquals(2, gate.quorum().required());
     }
 
     @Test
-    void newPositionDuringIncident_autonomous() {
-        var action = PlannedAction.of("Open hedge position", "new-position",
-                                      Map.of("portfolioRatio", 0.05));
-        assertInstanceOf(RiskDecision.Autonomous.class, classifier.classify(action, ctx));
-    }
-
-    @Test
-    void counterpartyExposureClose_gateRequired_regardlessOfSize() {
+    void counterpartyClose_dualApproverGate() {
         var action = PlannedAction.of("Close counterparty exposure", "counterparty-close",
                                       Map.of("portfolioRatio", 0.02));
-        assertInstanceOf(RiskDecision.GateRequired.class, classifier.classify(action, ctx));
+        var gate = assertInstanceOf(RiskDecision.GateRequired.class,
+                                    classifier.classify(action, ctx));
+        assertNotNull(gate.quorum());
+        assertEquals(2, gate.quorum().instances());
+        assertEquals(2, gate.quorum().required());
     }
 
+    // --- Robustness ---
+
     @Test
-    void unknownActionType_noPortfolioRatio_autonomous() {
-        var action = PlannedAction.of("Some other action", "other", Map.of());
+    void missingNotionalValue_treatedAsZero() {
+        var action = PlannedAction.of("Close position", "close-position",
+                                      Map.of("portfolioRatio", 0.10));
         assertInstanceOf(RiskDecision.Autonomous.class, classifier.classify(action, ctx));
     }
 
     @Test
-    void missingPortfolioRatio_treatedAsZero_autonomous() {
+    void missingVolatilitySigma_treatedAsZero() {
+        var action = PlannedAction.of("Close position", "close-position",
+                                      Map.of("notionalValue", 500_000.0,
+                                             "portfolioRatio", 0.10));
+        assertInstanceOf(RiskDecision.Autonomous.class, classifier.classify(action, ctx));
+    }
+
+    @Test
+    void nonNumericNotionalValue_treatedAsZero() {
+        var action = PlannedAction.of("Close position", "close-position",
+                                      Map.of("notionalValue", "1000000",
+                                             "portfolioRatio", 0.10));
+        assertInstanceOf(RiskDecision.Autonomous.class, classifier.classify(action, ctx));
+    }
+
+    @Test
+    void missingAllParams_autonomous() {
         var action = PlannedAction.of("Close positions", "close-position", Map.of());
         assertInstanceOf(RiskDecision.Autonomous.class, classifier.classify(action, ctx));
     }
