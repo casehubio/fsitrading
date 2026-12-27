@@ -38,7 +38,7 @@ Tier overlap is handled by `MostRestrictiveResolution` in Stream 2 — when both
 - Remove `@RiskClassifier` annotation — the composite classifier (Stream 2) becomes the single engine-visible classifier
 - Becomes package-private, injected directly into `FsiRiskPolicyCompositeClassifier`
 
-**Dependencies:** `ClassificationContext` must carry notional value and volatility data. If not currently available, extend `PlannedAction.parameters()` to include `notionalValue` and `volatilitySigma` from the arena context.
+**Dependencies:** `PlannedAction.parameters()` must carry `notionalValue` (double) and `volatilitySigma` (double). The arena pipeline's risk assessment step (`FsiRiskAssessor`) already computes these values and stores them in `ArenaContext`. The step that creates the `PlannedAction` must propagate them into `parameters()`. If `ClassificationContext` gains a typed accessor in a future engine release, migrate to that.
 
 ### Component 2: `GateApprovalLedgerEntry`
 
