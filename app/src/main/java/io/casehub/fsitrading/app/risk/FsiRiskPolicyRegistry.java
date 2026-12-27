@@ -11,9 +11,11 @@ import org.jboss.logging.Logger;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URL;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Enumeration;
 import java.util.List;
 
 @ApplicationScoped
@@ -21,9 +23,18 @@ public class FsiRiskPolicyRegistry {
 
     private static final Logger LOG = Logger.getLogger(FsiRiskPolicyRegistry.class);
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
-    private static final String CLASSPATH_ROOT = "risk-policies/";
+    private static final String[] DEFAULT_PATHS = {
+            "risk-policies/global.yaml",
+            "risk-policies/desks/equities.yaml",
+            "risk-policies/strategies/momentum.yaml",
+            "risk-policies/instruments/AAPL.yaml"
+    };
 
     private final List<FsiRiskPolicy> policies;
+
+    FsiRiskPolicyRegistry() {
+        this(DEFAULT_PATHS);
+    }
 
     FsiRiskPolicyRegistry(String... yamlPaths) {
         List<FsiRiskPolicy> loaded = new ArrayList<>();
