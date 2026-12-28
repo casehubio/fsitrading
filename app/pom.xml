@@ -269,6 +269,19 @@
       <artifactId>casehub-agency-core</artifactId>
       <version>${casehub.version}</version>
     </dependency>
+    <dependency>
+      <groupId>io.casehub</groupId>
+      <artifactId>casehub-agency-speech-api</artifactId>
+      <version>${casehub.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.cloudevents</groupId>
+      <artifactId>cloudevents-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.cloudevents</groupId>
+      <artifactId>cloudevents-core</artifactId>
+    </dependency>
 
     <!-- Work progress API (required by ConversationRenderer's RenderContext) -->
     <dependency>
