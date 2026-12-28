@@ -193,6 +193,14 @@ const conversationViewer: DockPanelConfig = {
   content: hostPanel("conversation-viewer"),
 };
 
+const avatarShell: DockPanelConfig = {
+  key: "avatar",
+  label: "Voice Avatar",
+  icon: "mic",
+  defaultOpen: false,
+  content: hostPanel("casehub-avatar-shell"),
+};
+
 const routingRationale: DockPanelConfig = {
   key: "routing-rationale",
   label: "Routing Rationale",
@@ -242,7 +250,7 @@ export const opsCentrePage = page("Ops Centre",
     },
     right: {
       zones: 2,
-      panels: [approvals, workItemDetail, slaCountdown, playbookViewer, responseChannel, similarIncidents, narrativeTimeline, routingRationale],
+      panels: [approvals, workItemDetail, slaCountdown, playbookViewer, responseChannel, similarIncidents, narrativeTimeline, routingRationale, avatarShell],
     },
     bottom: {
       zones: 2,
