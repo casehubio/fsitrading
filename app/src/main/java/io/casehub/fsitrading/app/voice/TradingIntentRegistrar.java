@@ -74,7 +74,7 @@ public class TradingIntentRegistrar {
     }
 
     private void register(IntentDefinition def) {
-        intentRegistry.register(new AtomicIntent(def.name(), NAMESPACE, Set.of()));
+        intentRegistry.register(new AtomicIntent(def.name(), NAMESPACE, def.variations()));
         toolMappingRegistry.register(new ToolMapping(def.name(), NAMESPACE,
                                                      def.toolName(), def.fieldMappings()));
     }
