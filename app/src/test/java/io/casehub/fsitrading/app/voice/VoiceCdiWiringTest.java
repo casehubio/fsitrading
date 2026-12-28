@@ -1,12 +1,10 @@
 package io.casehub.fsitrading.app.voice;
 
-import io.casehub.agency.interception.AgentInterceptor;
-import io.casehub.agency.interception.InterceptorChain;
-import io.casehub.agency.interception.standard.ReflexInterceptor;
 import io.casehub.agency.interception.InterceptContext;
 import io.casehub.agency.interception.InterceptResult;
 import io.casehub.agency.interception.InterceptorChain;
-import io.casehub.agency.interception.standard.ReflexInterceptor;
+import io.casehub.agency.interception.standard.IntentExecutionInterceptor;
+import io.casehub.agency.interception.standard.IntentResolutionInterceptor;
 import io.casehub.platform.api.nlp.IntentNormaliser;
 import io.casehub.platform.api.nlp.IntentRegistry;
 import io.casehub.platform.api.nlp.IntentResolution;
@@ -51,18 +49,25 @@ class VoiceCdiWiringTest {
     }
 
     @Test
-    void interceptorChainContainsReflexAndRisk() {
-        var reflex = beans.reflexInterceptor(noOpNormaliser, toolRegistry);
+    void interceptorChainContainsAllThreeInterceptors() {
+        var resolution = beans.resolutionInterceptor(noOpNormaliser);
+        var execution = beans.executionInterceptor(toolRegistry);
         var risk = beans.tradingRiskInterceptor();
-        var chain = InterceptorChain.of(List.of(reflex, risk));
+        var chain = InterceptorChain.of(List.of(resolution, risk, execution));
         assertNotNull(chain);
-        assertTrue(reflex instanceof ReflexInterceptor);
+        assertTrue(resolution instanceof IntentResolutionInterceptor);
+        assertTrue(execution instanceof IntentExecutionInterceptor);
         assertTrue(risk instanceof TradingRiskInterceptor);
     }
 
     @Test
-    void reflexInterceptorHasPriority100() {
-        assertEquals(100, beans.reflexInterceptor(noOpNormaliser, toolRegistry).priority());
+    void resolutionInterceptorHasPriority100() {
+        assertEquals(100, beans.resolutionInterceptor(noOpNormaliser).priority());
+    }
+
+    @Test
+    void executionInterceptorHasPriority200() {
+        assertEquals(200, beans.executionInterceptor(toolRegistry).priority());
     }
 
     @Test
