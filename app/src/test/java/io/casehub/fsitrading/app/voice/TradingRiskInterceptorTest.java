@@ -7,7 +7,8 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 class TradingRiskInterceptorTest {
 
@@ -55,6 +56,19 @@ class TradingRiskInterceptorTest {
         var result = interceptor.intercept(ctx);
         assertInstanceOf(InterceptResult.PassThrough.class, result);
     }
+
+    @Test
+    void gateConfirmed_bypasses_riskCheck() {
+        var interceptor = new TradingRiskInterceptor((intent, ctx) -> RiskLevel.HIGH);
+        var metadata    = new java.util.HashMap<String, Object>();
+        metadata.put("resolvedIntent", "trigger-flash-crash-response");
+        metadata.put("gateConfirmed", Boolean.TRUE);
+        var ctx = new InterceptContext("test", "trader-1", List.of("fsitrading"), metadata);
+
+        var result = interceptor.intercept(ctx);
+        assertInstanceOf(InterceptResult.PassThrough.class, result);
+    }
+
 
     private static InterceptContext context(String intentName) {
         return new InterceptContext("test", "trader-1", List.of("fsitrading"),

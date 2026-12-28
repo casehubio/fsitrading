@@ -30,6 +30,10 @@ public class TradingRiskInterceptor implements AgentInterceptor {
             return new InterceptResult.PassThrough();
         }
 
+        if (Boolean.TRUE.equals(ctx.metadata().get("gateConfirmed"))) {
+            return new InterceptResult.PassThrough();
+        }
+
         return switch (evaluator.evaluate(intentName, ctx)) {
             case LOW -> new InterceptResult.PassThrough();
             case MEDIUM -> new InterceptResult.Gate(
