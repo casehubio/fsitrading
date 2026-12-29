@@ -18,6 +18,11 @@
   <dependencies>
         <dependency>
             <groupId>io.casehub</groupId>
+            <artifactId>casehub-qhorus-api</artifactId>
+            <version>${casehub.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.casehub</groupId>
             <artifactId>casehub-platform-simulation-generator</artifactId>
             <version>${casehub.version}</version>
             <scope>provided</scope>
